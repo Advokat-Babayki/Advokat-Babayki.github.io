@@ -305,39 +305,25 @@ dd a:hover{border-color:var(--y)}
     gal();
   })();
 
-  /* Сейчас играет: публичный API ListenBrainz, опрос раз в 30 секунд */
+  /* Сейчас играет: публичный API Last.fm, опрос раз в 30 секунд */
   (function () {
     var box = $('#now'), line = $('#now-line'), alb = $('#now-album'), art = $('#now-art');
     if (!box || !window.fetch) return;
-    var lastQ = '';
-    /* Обложка из поиска iTunes, один запрос на смену трека */
-    function cover(m) {
-      var q = ((m.track_name || '').replace(/\s*[([].*?[)\]]/g, '') + ' ' + (m.artist_name || '').replace(/\s+feat\..*$/i, '')).trim();
-      if (!q || q === lastQ) return;
-      lastQ = q;
-      art.hidden = true;
-      fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&entity=song&limit=1')
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          var a = (j.results || [])[0];
-          if (!a || !a.artworkUrl100) return;
-          var url = a.artworkUrl100.replace('100x100bb', '300x300bb');
-          if (art.getAttribute('src') === url) { art.hidden = false; return; }
-          art.onload = function () { art.hidden = false; };
-          art.src = url;
-        })
-        .catch(function () {});
-    }
+    var url = 'https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=Advokat_Babayki'
+      + '&api_key=39a1d1a7ed8dae3631d3dec86c3b86a7&format=json&limit=1';
     function poll() {
-      fetch('https://api.listenbrainz.org/1/user/Advokat_Babayki/playing-now', { cache: 'no-store' })
+      fetch(url, { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          var l = ((j.payload || {}).listens || [])[0], m = l && l.track_metadata;
-          if (!m) { box.hidden = true; return; }
-          line.textContent = (m.artist_name || '') + ' — ' + (m.track_name || '');
-          alb.textContent = m.release_name || '';
+          var t = (j.recenttracks || {}).track || [];
+          t = t[0] || t;
+          if (!t['@attr'] || t['@attr'].nowplaying !== 'true') { box.hidden = true; return; }
+          line.textContent = (t.artist['#text'] || '') + ' — ' + (t.name || '');
+          alb.textContent = (t.album && t.album['#text']) || '';
+          var img = (t.image || []).filter(function (i) { return i.size === 'extralarge' && i['#text']; })[0]
+            || (t.image || []).filter(function (i) { return i['#text']; }).pop();
+          if (img) { art.src = img['#text']; art.hidden = false; } else { art.hidden = true; }
           box.hidden = false;
-          cover(m);
         })
         .catch(function () {});
     }
