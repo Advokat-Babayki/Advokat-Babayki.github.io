@@ -302,30 +302,39 @@ dd a:hover{border-color:var(--y)}
     gal();
   })();
 
-  /* Сейчас играет: публичный API Last.fm, опрос раз в 30 секунд */
+  /* Сейчас играет: публичный ListenBrainz, обложка разово из iTunes при смене трека */
   (function () {
     var box = $('#now'), line = $('#now-line'), alb = $('#now-album'), art = $('#now-art'), vinyl = $('#now-vinyl');
     if (!box || !window.fetch) return;
-    /* Заглушки Last.fm: звёздочка вместо обложки */
-    var NOART = ['2a96cbd8b46e442fc41c2b86b821562f', 'c6f59c1e5e7240a4c0d427abd71f3dbb', '4128a6eb29f94943c9d206c08e625904'];
-    var url = 'https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=Advokat_Babayki'
-      + '&api_key=39a1d1a7ed8dae3631d3dec86c3b86a7&format=json&limit=1';
+    var url = 'https://api.listenbrainz.org/1/user/Advokat_Babayki/playing-now', key = '';
+    function cover(artist, track) {
+      var q = encodeURIComponent((artist.replace(/\s*feat\..*/i, '') + ' ' + track.replace(/\([^)]*\)|\[[^\]]*\]/g, '')).trim());
+      fetch('https://itunes.apple.com/search?term=' + q + '&entity=song&limit=1')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var r0 = (j.results || [])[0], src = r0 ? (r0.artworkUrl100 || '').replace('100x100bb', '300x300bb') : '';
+          if (!src) { art.hidden = true; vinyl.hidden = false; return; }
+          /* Тот же src не вызывает onload — просто показываем уже загруженную обложку */
+          if (art.getAttribute('src') !== src) art.src = src;
+          art.hidden = false; vinyl.hidden = true;
+        })
+        .catch(function () { art.hidden = true; vinyl.hidden = false; });
+    }
     function poll() {
       fetch(url, { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          var t = (j.recenttracks || {}).track || [];
-          t = t[0] || t;
-          if (!t['@attr'] || t['@attr'].nowplaying !== 'true') { box.hidden = true; return; }
-          line.textContent = (t.artist['#text'] || '') + ' — ' + (t.name || '');
-          alb.textContent = (t.album && t.album['#text']) || '';
-          var img = (t.image || []).filter(function (i) { return i.size === 'extralarge' && i['#text']; })[0]
-            || (t.image || []).filter(function (i) { return i['#text']; }).pop();
-          var src = (img && img['#text']) || '';
-          if (NOART.some(function (h) { return src.indexOf(h) > -1; })) src = '';
-          if (src) art.src = src;
-          art.hidden = !src; vinyl.hidden = !!src;
+          var t = ((j.payload || {}).listens || [])[0];
+          if (!t) { box.hidden = true; return; }
+          var m = t.track_metadata || {}, artist = m.artist_name || '', track = m.track_name || '', album = m.release_name || '';
+          line.textContent = artist + ' — ' + track;
+          alb.textContent = album === track ? '' : album;
           box.hidden = false;
+          var k = artist + '|' + track;
+          if (k !== key) {
+            key = k; art.hidden = true; vinyl.hidden = false;
+            cover(artist, track);
+          }
         })
         .catch(function () {});
     }
