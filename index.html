@@ -233,6 +233,7 @@ dd a:hover{border-color:var(--y)}
       <li><a class="row" href="https://итд.com/@advokat_babayki" target="_blank" rel="noopener noreferrer"><b>[ITD]</b>ИТД: @advokat_babayki<small>итд.com</small></a></li>
       <li><a class="row" href="https://steamcommunity.com/id/Advokat_Babayki/" target="_blank" rel="noopener noreferrer"><b>[STM]</b>Steam: Advokat_Babayki<small>steamcommunity.com</small></a></li>
       <li><button class="row" type="button" data-copy="Tedex228"><b>[DS]</b>Discord: Tedex228<small>копировать ник</small></button></li>
+      <li><button class="row" type="button" data-copy="crumbcatdencing"><b>[TT]</b>TikTok: @crumbcatdencing<small>копировать ник</small></button></li>
     </ul>
     <div class="sb"><span id="say" aria-live="polite">Status: 200 OK</span><span>Ваш визит №<i class="cnt" id="cnt">000001</i></span></div>
   </div>
@@ -281,7 +282,7 @@ dd a:hover{border-color:var(--y)}
     if (window.innerHeight + window.scrollY >= d.body.scrollHeight - 4) mark(panels[panels.length - 1].id);
   }, { passive: true });
 
-  /* Копирование ника Discord */
+  /* Копирование ников */
   var tm;
   function msg(s) {
     say.textContent = s; clearTimeout(tm);
@@ -293,7 +294,7 @@ dd a:hover{border-color:var(--y)}
       var a = d.createElement('textarea');
       a.value = txt; a.style.cssText = 'position:fixed;opacity:0';
       d.body.appendChild(a); a.select();
-      try { d.execCommand('copy') ? ok() : msg('Discord: ' + txt); } catch (e) { msg('Discord: ' + txt); }
+      try { d.execCommand('copy') ? ok() : msg('Скопируй: ' + txt); } catch (e) { msg('Скопируй: ' + txt); }
       a.remove();
     }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
